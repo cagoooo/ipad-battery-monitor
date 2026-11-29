@@ -4,7 +4,9 @@
   const DONE_KEY = 'ipadBatt.done.v1';
   const PREF_KEY = 'ipadBatt.pref.v1';
   const REFRESH_MS = 5 * 60 * 1000;
-  const APP_VERSION = '1.4.3'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  // 每 2 小時抓一次；Google 鬧鐘前後會差十幾分鐘，超過 2 小時 40 分才提醒「可能延遲」
+  const STALE_DATA_MIN = 160;
+  const APP_VERSION = '1.4.4'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -90,8 +92,8 @@
 
   function renderStatus() {
     const age = (Date.now() - Date.parse(data.generatedAt)) / 60000;
-    $('#status').className = 'status ' + (age < 45 ? 'fresh' : 'old');
-    $('#statusText').textContent = `資料更新於 ${when(data.generatedAt)}（${ago(data.generatedAt)}）${data.inventoryCommandAt ? `・${ago(data.inventoryCommandAt)}已請平板回報` : ''}${age >= 45 ? '・自動更新可能延遲' : ''}`;
+    $('#status').className = 'status ' + (age < STALE_DATA_MIN ? 'fresh' : 'old');
+    $('#statusText').textContent = `資料更新於 ${when(data.generatedAt)}（${ago(data.generatedAt)}）${data.inventoryCommandAt ? `・${ago(data.inventoryCommandAt)}已請平板回報` : ''}${age >= STALE_DATA_MIN ? '・自動更新可能延遲' : ''}`;
   }
 
   function todoItems() {

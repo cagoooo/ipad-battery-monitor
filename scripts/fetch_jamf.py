@@ -212,7 +212,7 @@ def build(devs, prev, now):
                 flags.append("night")
                 night_of = night_date(parse_time(recent_night[-1][0]))
             # 跟「至少 2 小時前」的那次回報比：兩次都低於 50%，而且沒有回升
-            # （平板每小時回報一次，只比相鄰兩次的話永遠湊不到 2 小時）
+            # （回報間隔不固定，所以找「至少 2 小時前」的那一筆來比，不只比相鄰兩次）
             if len(hist) >= 2:
                 t2, b2 = parse_time(hist[-1][0]), hist[-1][1]
                 older = [p for p in hist[:-1] if (t2 - parse_time(p[0])).total_seconds() >= 2 * 3600]
@@ -322,8 +322,8 @@ def main():
         last_cmd = parse_time(prev.get("inventoryCommandAt"))
         interval = float(os.environ.get("JAMF_UPDATE_INTERVAL_MIN") or 60)
         if os.environ.get("JAMF_SEND_UPDATE_INVENTORY") == "1":
-            # 排程每 15 分鐘跑一次，但「請平板回報」只照設定的間隔送（預設每小時一次）；
-            # 留 5 分鐘緩衝，避免 GitHub 排程延遲造成整整跳過一小時
+            # 「請平板回報」照設定的間隔送（預設 60 分鐘；排程每 2 小時跑一次，所以每次都會送）；
+            # 留 5 分鐘緩衝，避免排程時間些微提早造成整整跳過一輪
             if last_cmd is None or (now - last_cmd).total_seconds() >= (interval - 5) * 60:
                 ids = ",".join(str(d["mobileDeviceId"]) for d in devs if (d.get("general") or {}).get("managed"))
                 try:
