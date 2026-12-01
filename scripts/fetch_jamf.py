@@ -7,7 +7,7 @@
   或 JAMF_USER / JAMF_PASSWORD           （沒有用戶端時退而使用帳號密碼）
   GCHAT_WEBHOOK          （選填）Google Chat 聊天室的 Webhook 網址，有新問題時推播
   JAMF_SEND_UPDATE_INVENTORY=1           （選填）請所有平板立刻回報最新電量
-  JAMF_UPDATE_INTERVAL_MIN=60            （選填）上面的指令多久送一次，預設 60 分鐘
+  JAMF_UPDATE_INTERVAL_MIN=30            （選填）上面的指令多久送一次，預設 30 分鐘
 
 學校名稱、分車規則、判斷門檻都在專案根目錄的 config.json，其他學校只要改那個檔。
 
@@ -320,9 +320,9 @@ def main():
     try:
         devs = jamf.login_and_fetch()
         last_cmd = parse_time(prev.get("inventoryCommandAt"))
-        interval = float(os.environ.get("JAMF_UPDATE_INTERVAL_MIN") or 60)
+        interval = float(os.environ.get("JAMF_UPDATE_INTERVAL_MIN") or 30)
         if os.environ.get("JAMF_SEND_UPDATE_INVENTORY") == "1":
-            # 「請平板回報」照設定的間隔送（預設 60 分鐘；排程每 2 小時跑一次，所以每次都會送）；
+            # 「請平板回報」照設定的間隔送（預設 30 分鐘；排程每 30 分鐘跑一次，所以每次都會送）；
             # 留 5 分鐘緩衝，避免排程時間些微提早造成整整跳過一輪
             if last_cmd is None or (now - last_cmd).total_seconds() >= (interval - 5) * 60:
                 ids = ",".join(str(d["mobileDeviceId"]) for d in devs if (d.get("general") or {}).get("managed"))

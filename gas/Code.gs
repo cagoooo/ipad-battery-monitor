@@ -1,15 +1,15 @@
 /**
  * iPad 電量監控站的「鬧鐘」
  * GitHub 內建的定時執行常延遲好幾小時，所以改由 Google 的定時觸發器
- * 每 2 小時請 GitHub 跑一次抓電量的流程（cagoooo/ipad-battery-monitor）。
+ * 每 30 分鐘請 GitHub 跑一次抓電量的流程（cagoooo/ipad-battery-monitor）。
  *
  * GitHub 金鑰存在「指令碼屬性」GITHUB_TOKEN，不寫在程式碼裡。
  * 這把金鑰只有「啟動這個專案自動流程」的權限。
  */
 var REPO = 'cagoooo/ipad-battery-monitor';  // 別校請改成「你的 GitHub 帳號/專案名稱」
 var WORKFLOW = 'monitor.yml';
-var EVERY_HOURS = 2;
-var TRIGGER_TAG = 'every-' + EVERY_HOURS + 'h';  // 觸發器的頻率改了，這個標記就會不同
+var EVERY_MINUTES = 30;
+var TRIGGER_TAG = 'every-' + EVERY_MINUTES + 'm';  // 觸發器的頻率改了，這個標記就會不同
 
 /** 由觸發器呼叫：請 GitHub 跑一次監控流程 */
 function tick() {
@@ -36,26 +36,27 @@ function tick() {
 }
 
 /**
- * 觸發器頻率跟程式不一致時（例如從舊版的每 15 分鐘改成每 2 小時），自動換成新的觸發器。
+ * 觸發器頻率跟程式不一致時（例如從舊版的每 2 小時改成每 30 分鐘），自動換成新的觸發器。
  * 這樣改完頻率只要推上新程式，不用再到編輯器手動執行 setup。
  */
 function ensureTrigger_() {
   var props = PropertiesService.getScriptProperties();
   if (props.getProperty('TRIGGER_TAG') === TRIGGER_TAG) return;
-  ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'tick') ScriptApp.deleteTrigger(t);
+  var oldTriggers = ScriptApp.getProjectTriggers().filter(function (t) {
+    return t.getHandlerFunction() === 'tick';
   });
-  ScriptApp.newTrigger('tick').timeBased().everyHours(EVERY_HOURS).create();
+  ScriptApp.newTrigger('tick').timeBased().everyMinutes(EVERY_MINUTES).create();
+  oldTriggers.forEach(function (t) { ScriptApp.deleteTrigger(t); });
   props.setProperty('TRIGGER_TAG', TRIGGER_TAG);
-  console.log('觸發器已改成每 ' + EVERY_HOURS + ' 小時一次');
+  console.log('觸發器已改成每 ' + EVERY_MINUTES + ' 分鐘一次');
 }
 
-/** 第一次設定：存金鑰、建立每 2 小時的觸發器，並立刻試跑一次 */
+/** 第一次設定：存金鑰、建立每 30 分鐘的觸發器，並立刻試跑一次 */
 function setup() {
   if (typeof BOOT_TOKEN !== 'undefined' && BOOT_TOKEN) {
     PropertiesService.getScriptProperties().setProperty('GITHUB_TOKEN', BOOT_TOKEN);
   }
   PropertiesService.getScriptProperties().deleteProperty('TRIGGER_TAG');  // 強制重建觸發器
   tick();
-  console.log('設定完成：每 ' + EVERY_HOURS + ' 小時觸發一次');
+  console.log('設定完成：每 ' + EVERY_MINUTES + ' 分鐘觸發一次');
 }
