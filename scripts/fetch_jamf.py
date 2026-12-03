@@ -126,8 +126,11 @@ class Jamf:
 def parse_time(s):
     if not s:
         return None
-    m = re.match(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})", s)
-    return dt.datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=UTC) if m else None
+    try:
+        value = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
 
 
 def iso(t):
@@ -135,11 +138,12 @@ def iso(t):
 
 
 def classify(username: str, name: str):
-    key = (username or name or "").upper()
-    for prefix, label, kind in CARTS:
-        if re.search(rf"(^|[-_]){prefix}[-_]", key) or key.startswith(prefix + "-"):
-            m = re.search(r"-(\d+)\s*$", key)
-            return prefix, label, kind, (int(m.group(1)) if m else None)
+    for key in (username, name):
+        key = (key or "").upper()
+        for prefix, label, kind in CARTS:
+            if re.search(rf"(^|[-_]){re.escape(prefix)}[-_]", key):
+                m = re.search(r"-(\d+)\s*$", key)
+                return prefix, label, kind, (int(m.group(1)) if m else None)
     return "OTHER", OTHER, "other", None
 
 
@@ -284,8 +288,9 @@ def notify(devices, prev, now):
             fresh.append(d)
     if hook and fresh:
         reason = {"critical": "電量危險", "night": "半夜沒充飽", "persist": "連續低電量"}
-        lines = [f"🔋 *平板電量警示*（{now.astimezone(TPE):%m/%d %H:%M}）新發現 {len(fresh)} 台需要檢查充電線："]
-        for d in sorted(fresh, key=lambda d: (d["cart"], d["slot"] or 0))[:30]:
+        batch = sorted(fresh, key=lambda d: (d["cart"], d["slot"] or 0))[:30]
+        lines = [f"🔋 *平板電量警示*（{now.astimezone(TPE):%m/%d %H:%M}）本次列出 {len(batch)} 台需要檢查的平板："]
+        for d in batch:
             tags = "、".join(reason[f] for f in d["flags"] if f in reason)
             lines.append(f"• {d['cartLabel']} {d['slot'] or ''} 號（{d['name']}）{d['battery']}%｜{tags}")
         site = os.environ.get("SITE_URL")
@@ -295,9 +300,9 @@ def notify(devices, prev, now):
             req = urllib.request.Request(hook, method="POST", data=json.dumps({"text": chr(10).join(lines)}).encode(),
                                          headers={"Content-Type": "application/json; charset=UTF-8"})
             urllib.request.urlopen(req, timeout=20).read()
-            for d in fresh:  # 推播成功才記「已通知」，失敗下次會再推
+            for d in batch:  # 只記實際列出的平板；其餘留待下一輪推播
                 known[d["id"]] = known.get(d["id"], set()) | alert_tags(d)
-            log(f"已推播 {len(fresh)} 台")
+            log(f"已推播 {len(batch)} 台，另有 {len(fresh) - len(batch)} 台待下次推播")
         except Exception as e:  # 推播失敗不影響後台更新
             log("推播失敗：", type(e).__name__)
     # 只保留還有問題標記的平板，避免紀錄無限長大
