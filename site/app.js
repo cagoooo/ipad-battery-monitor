@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.4.6'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.5.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -154,11 +154,22 @@
       const list = groups.get(k).sort((a, b) => (a.slot ?? 999) - (b.slot ?? 999) || a.name.localeCompare(b.name));
       const bad = list.filter((d) => !d.flags.includes('stale') && d.flags.some((f) => PROBLEM.includes(f))).length;
       const stale = list.filter((d) => d.flags.includes('stale')).length;
-      return `<div class="cart"><div class="cart-head"><h3>${esc(k)}</h3>
-        <span class="sum">${list.length} 台${bad ? `・<b>${bad} 台要注意</b>` : (stale ? '' : '・正常')}${stale ? `・${stale} 台沒回報` : ''}</span></div>
-        <div class="slots">${list.map((d) => `<button class="slot ${d.flags.includes('stale') ? 'stale' : ''} ${!d.flags.includes('stale') && d.flags.some((f) => PROBLEM.includes(f)) ? 'flag' : ''}"
-          style="--c:${color(d)};--p:${d.battery ?? 0};--o:${d.flags.includes('night') || d.flags.includes('persist') ? 'var(--night)' : color(d)}" data-id="${d.id}" type="button" title="${esc(d.name)}：${d.battery ?? '?'}%（${ago(d.reportedAt)}回報）">
-          <span class="n">${slotNo(d)}</span><span class="v">${d.battery ?? '?'}</span></button>`).join('')}</div></div>`;
+      const unknown = list.filter((d) => d.battery == null && !d.flags.includes('stale')).length;
+      return `<div class="cart pixel-cart"><div class="cart-head pixel-cart-head"><div><span class="pixel-caption">充電車</span><h3>${esc(k)}</h3></div>
+        <span class="sum">${list.length} 台${bad ? `・<b>${bad} 台要注意</b>` : (stale || unknown ? '' : '・正常')}${stale ? `・${stale} 台沒回報` : ''}${unknown ? `・${unknown} 台電量未知` : ''}</span></div>
+        <div class="slots">${list.map((d) => {
+          const old = d.flags.includes('stale');
+          const unknown = d.battery == null;
+          const warning = !old && d.flags.some((f) => PROBLEM.includes(f));
+          const status = old ? '資料過期' : unknown ? '資料不足' : warning ? d.flags.filter((f) => PROBLEM.includes(f)).map((f) => FLAG[f].t).join('、') : '電量正常';
+          const label = `${where(d)}，${d.name}，電量${unknown ? '未知' : `${d.battery}%`}，${status}，${ago(d.reportedAt)}回報，點擊查看詳情`;
+          return `<button class="slot ${old ? 'stale' : ''} ${unknown ? 'unknown' : ''} ${warning ? 'flag' : ''}"
+            style="--c:${color(d)};--p:${Math.max(0, Math.min(100, Number(d.battery) || 0))};--o:${d.flags.includes('night') || d.flags.includes('persist') ? 'var(--night)' : color(d)}" data-id="${esc(d.id)}" type="button" title="${esc(label)}" aria-label="${esc(label)}">
+            <span class="slot-top"><span class="n">${slotNo(d)}</span><span class="slot-state" aria-hidden="true">${old || unknown ? '?' : warning ? '!' : '·'}</span></span>
+            <span class="v">${unknown ? '—' : d.battery}<small>${unknown ? '' : '%'}</small></span>
+            <span class="pixel-meter" aria-hidden="true"><span class="pixel-meter-fill"></span></span>
+          </button>`;
+        }).join('')}</div><div class="pixel-cart-foot" aria-hidden="true"><span>■ ■ ■</span><span>點選平板查看詳情 ▸</span></div></div>`;
     }).join('');
   }
 
@@ -201,6 +212,7 @@
     if (d.flags.includes('persist')) return `連續兩次回報都低於 ${data.thresholds.low}% 而且沒有明顯回升。若已放回充電車，請檢查充電線是否插好、線材是否損壞。`;
     if (d.flags.includes('critical')) return '電量非常低，下一堂課可能撐不住。如果它現在在充電車上，請確認充電線有插好（螢幕應該會出現充電閃電符號）。';
     if (d.flags.includes('low')) return '電量偏低。如果剛下課才放回車上是正常的；若放回車上好幾個小時還是偏低，就要檢查充電線。';
+    if (d.battery == null) return '目前沒有電量資料，請確認平板是否已開機、連網並回報。';
     return '電量正常 👍';
   }
 
@@ -208,7 +220,7 @@
     const d = data.devices.find((x) => x.id === id); if (!d) return;
     $('#detailBody').innerHTML = `
       <h3>${esc(where(d))}</h3>
-      <div class="tags" style="margin-top:6px">${tags(d) || '<span class="tag" style="--t:var(--ok)">正常</span>'}</div>
+      <div class="tags" style="margin-top:6px">${tags(d) || (d.battery == null ? '<span class="tag" style="--t:var(--stale)">電量未知</span>' : '<span class="tag" style="--t:var(--ok)">正常</span>')}</div>
       <dl>
         <dt>目前電量</dt><dd>${batt(d)}</dd>
         <dt>裝置名稱</dt><dd>${esc(d.name)}</dd>

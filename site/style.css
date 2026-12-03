@@ -101,7 +101,7 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 .c-stale { background: repeating-linear-gradient(45deg, #c9ced3 0 4px, #e7e9eb 4px 8px); }
 
 /* 充電車 */
-.carts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+.carts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; align-items: start; }
 .cart { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #fcfbf8; }
 .cart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
 .cart-head h3 { font-size: var(--fs-md); }
@@ -120,6 +120,47 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 .slot.stale .v { color: #7b8389; }
 .slot.flag { outline: 3px solid var(--o, var(--c)); outline-offset: -1px; }
 .slot:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+
+/* 像素充電車：色條長度依照實際回報電量，過期與未知資料不顯示能量條。 */
+.pixel-cart {
+  border: 3px solid #293c39; border-radius: 3px; padding: 0;
+  background: #e2eadb; box-shadow: 4px 4px 0 #a4b6a2;
+}
+.pixel-cart-head {
+  align-items: end; gap: 8px; margin: 0; padding: 12px 14px;
+  color: #f6f7e9; background: #293c39; border-bottom: 4px solid #759779;
+}
+.pixel-cart-head h3 { font-size: 17px; color: #fff; }
+.pixel-caption { display: block; color: #c7dfae; font-size: 11px; font-weight: 800; letter-spacing: .15em; }
+.pixel-cart-head .sum { color: #eef3df; font-size: 13px; }
+.pixel-cart-head .sum b { color: #ffe18e; }
+.pixel-cart .slots {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px; padding: 14px; background-image: radial-gradient(#bccdb8 1px, transparent 1px); background-size: 10px 10px;
+}
+.pixel-cart .slot {
+  min-width: 0; min-height: 84px; height: auto; display: flex; flex-direction: column;
+  justify-content: space-between; align-items: stretch; gap: 5px; padding: 5px;
+  overflow: visible; border: 2px solid #3b4e48; border-radius: 2px; background: #f9fbef;
+  color: #263936; box-shadow: 2px 2px 0 #91a790;
+}
+.pixel-cart .slot::before { display: none; }
+.pixel-cart .slot-top { display: flex; justify-content: space-between; align-items: center; gap: 2px; }
+.pixel-cart .slot .n { color: #3e5550; font: 800 12px/1.1 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.pixel-cart .slot-state { width: 16px; height: 16px; display: grid; place-items: center; background: #d5e5c8; color: #36523d; font: 900 12px/1 monospace; }
+.pixel-cart .slot .v { color: #273d36; font: 900 21px/1 ui-monospace, Consolas, monospace; letter-spacing: -.05em; }
+.pixel-cart .slot .v small { font-size: 11px; letter-spacing: 0; }
+.pixel-meter { display: block; height: 9px; padding: 1px; border: 1px solid #566a5d; background: #d9e1d4; }
+.pixel-meter-fill { display: block; width: calc(var(--p) * 1%); height: 100%; background: repeating-linear-gradient(90deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 65%, #132c20) 5px 6px); }
+.pixel-cart .slot.flag { outline: 2px solid var(--o); outline-offset: 1px; }
+.pixel-cart .slot.flag .slot-state { background: var(--o); color: #fff; }
+.pixel-cart .slot.stale, .pixel-cart .slot.unknown { background: repeating-linear-gradient(135deg, #e6e9e3 0 5px, #f6f7f2 5px 10px); }
+.pixel-cart .slot.stale .v, .pixel-cart .slot.unknown .v { color: #697773; }
+.pixel-cart .slot.stale .pixel-meter-fill, .pixel-cart .slot.unknown .pixel-meter-fill { display: none; }
+.pixel-cart .slot.stale .slot-state, .pixel-cart .slot.unknown .slot-state { background: #65736e; color: #fff; }
+.pixel-cart .slot:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #668276; }
+.pixel-cart .slot:focus-visible { outline: 3px solid #144b9c; outline-offset: 3px; z-index: 1; }
+.pixel-cart-foot { display: flex; justify-content: space-between; gap: 6px; padding: 6px 14px; border-top: 2px solid #9fb39d; color: #4b6558; background: #cbdcc7; font-size: 11px; font-weight: 700; }
 
 /* 失聯清單 */
 .stale-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; align-items: start; }
@@ -176,7 +217,7 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
   .footer-dot { display: none; }
   .status { width: 100%; }
   .top { position: static; }
-  .slots { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }
+  .pixel-cart .slots { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 7px; padding: 11px; }
 }
 /* 列印巡車單：螢幕上不顯示，列印時只印這一份 */
 .print-sheet { display: none; }
