@@ -6,6 +6,11 @@ on:
     # GitHub 整點最塞，故意錯開分鐘數（UTC 時間）
     - cron: "23 */6 * * *"
   workflow_dispatch:
+    inputs:
+      initialize_history:
+        description: '首次架站且資料檔不存在時，建立空白紀錄'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["site/**", "scripts/**", "config.json", ".github/workflows/monitor.yml"]
@@ -40,8 +45,20 @@ jobs:
           python-version: "3.12"
 
       - name: 取回上一次的資料（用來累積電量紀錄）
+        env:
+          INITIALIZE_HISTORY: ${{ inputs.initialize_history }}
         run: |
-          curl -fsSL --max-time 30 "${SITE_URL}data.json?t=$(date +%s)" -o prev.json || echo '{}' > prev.json
+          status=$(curl -sSL --retry 3 --retry-delay 3 --max-time 30 -w '%{http_code}' "${SITE_URL}data.json?t=$(date +%s)" -o prev.json) || {
+            echo '無法下載上一輪資料，停止更新以保護歷史紀錄。' >&2
+            exit 1
+          }
+          if [ "$status" = 404 ] && [ "$INITIALIZE_HISTORY" = true ]; then
+            printf '%s\n' '{"generatedAt":"1970-01-01T00:00:00Z","devices":[],"alerted":{}}' > prev.json
+            echo '首次架站：建立空白紀錄。'
+          elif [ "$status" != 200 ]; then
+            echo "上一輪資料回應 HTTP $status，停止更新以保護歷史紀錄。" >&2
+            exit 1
+          fi
 
       - name: 從 Jamf 抓最新電量
         env:

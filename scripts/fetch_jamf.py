@@ -309,6 +309,20 @@ def notify(devices, prev, now):
     return {k: ",".join(sorted(v)) for k, v in known.items() if v}
 
 
+def load_previous(path):
+    """讀取並檢查上一輪資料；損壞或缺失時停止，避免以空資料覆蓋歷史。"""
+    with open(path, encoding="utf-8") as f:
+        prev = json.load(f)
+    if not isinstance(prev, dict) or not parse_time(prev.get("generatedAt")):
+        raise ValueError("上一輪資料缺少有效的產生時間")
+    devices, alerted = prev.get("devices"), prev.get("alerted")
+    if not isinstance(devices, list) or not isinstance(alerted, dict):
+        raise ValueError("上一輪資料缺少裝置清單或通知狀態")
+    if any(not isinstance(d, dict) or "id" not in d or not isinstance(d.get("history"), list) for d in devices):
+        raise ValueError("上一輪裝置紀錄格式不正確")
+    return prev
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--prev", default="prev.json")
@@ -317,9 +331,9 @@ def main():
     a = ap.parse_args()
     load_config(a.config)
     try:
-        prev = json.load(open(a.prev, encoding="utf-8"))
-    except Exception:
-        prev = {}
+        prev = load_previous(a.prev)
+    except (OSError, ValueError, TypeError) as e:
+        raise SystemExit(f"無法使用上一輪資料，為保護紀錄已停止更新：{e}") from e
     now = dt.datetime.now(UTC)
     jamf = Jamf(os.environ["JAMF_URL"])
     try:
