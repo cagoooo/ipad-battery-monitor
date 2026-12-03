@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="iPad 電量監控站｜石門國小資訊組">
 <meta name="twitter:description" content="每 30 分鐘自動從 Jamf 巡查全校 iPad 電量，找出可能沒插好或壞掉的充電線。">
 <meta name="twitter:image" content="https://cagoooo.github.io/ipad-battery-monitor/og.png?v=1.3.0">
-<link rel="stylesheet" href="style.css?v=1.5.0">
+<link rel="stylesheet" href="style.css?v=1.6.0">
 </head>
 <body>
 <header class="top">
@@ -51,11 +51,13 @@
 <main class="wrap">
   <section class="tiles" id="tiles" aria-label="總覽"></section>
 
-  <section class="panel" id="todo">
+  <section class="panel mission-board" id="todo">
     <div class="panel-head">
       <div>
+        <span class="mission-eyebrow">✨ 今日巡檢任務</span>
         <h2>🔧 今天要去檢查的平板</h2>
-        <p class="hint">學生充電車的平板，電量偏低或半夜沒充飽，多半是充電線沒插好或壞了。檢查完可以打勾，下次平板回報新電量時會自動取消。</p>
+        <p class="hint">找到需要留意的平板，確認充電狀況後打勾。平板回報新電量時，勾選會自動取消。</p>
+        <p class="mission-progress" id="missionProgress" aria-live="polite"></p>
       </div>
       <div class="controls">
         <label class="chk"><input type="checkbox" id="showTeacher"> 包含老師機</label>
@@ -125,7 +127,7 @@
     <p class="site-credit">Made with <span class="site-credit__heart" aria-label="愛心">❤️</span> by
       <a href="https://cagoooo.github.io/Akai/" target="_blank" rel="noopener noreferrer" class="site-credit__author">阿凱老師</a>
       <span class="footer-school"><span class="footer-dot" aria-hidden="true">・</span><span data-school="fullName">桃園市龍潭區石門國民小學</span></span></p>
-    <p class="version-tag">v1.5.0</p>
+    <p class="version-tag">v1.6.0</p>
   </div>
 </footer>
 
@@ -136,6 +138,6 @@
   <button type="button" class="btn-update" id="updateNow">立即更新</button>
   <button type="button" class="btn-later" id="updateLater" aria-label="稍後再說">稍後</button>
 </div>
-<script src="app.js?v=1.5.0"></script>
+<script src="app.js?v=1.6.0"></script>
 </body>
 </html>
