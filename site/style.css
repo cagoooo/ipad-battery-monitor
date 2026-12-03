@@ -98,10 +98,10 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 .mission-board .chk { background: #ffffffd9; border-color: #ddd9ed; color: #394763; }
 .mission-board .btn { border: 0; background: #6751c5; box-shadow: 0 3px 0 #4a379c; }
 .mission-board .btn:hover { background: #5942b3; }
-.mission-board .todo-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+.mission-board .todo-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 12px; }
 .mission-board .todo {
   position: relative; min-width: 0; display: grid; grid-template-columns: 76px minmax(0, 1fr) auto;
-  gap: 12px; align-items: center; padding: 14px; border: 1px solid #e6e2f1; border-left: 5px solid var(--c);
+  gap: 10px; align-items: center; padding: 12px; border: 1px solid #e6e2f1; border-left: 5px solid var(--c);
   border-radius: 20px; background: #fff; box-shadow: 0 6px 16px #42567a12;
 }
 .mission-board .todo.done { opacity: 1; background: #f8fcf9; border-color: #cee6d6; border-left-color: #62a87c; }
@@ -112,13 +112,15 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 .mission-bolt { position: absolute; top: -5px; right: -3px; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; color: #6d4b00; background: #ffe59a; border: 2px solid white; font-size: 12px; }
 .mission-board .open { min-width: 0; border-radius: 8px; }
 .mission-board .open:focus-visible { outline: 3px solid #255eb8; outline-offset: 4px; }
-.mission-state { display: inline-block; margin-bottom: 3px; color: #7051b1; font-size: 11px; font-weight: 800; }
+.mission-heading { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.mission-state { display: inline-block; color: #7051b1; font-size: 11px; font-weight: 800; white-space: nowrap; }
 .mission-board .done .mission-state { color: #277445; }
 .mission-board .todo .where { color: #23334b; overflow-wrap: anywhere; }
 .mission-board .todo .meta { color: #53647c; font-size: 12px; overflow-wrap: anywhere; }
-.mission-board .todo .tags { margin-top: 6px; }
+.mission-bottom { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; margin-top: 4px; }
+.mission-board .todo .tags { margin-top: 0; }
 .mission-board .tag { font-size: 12px; }
-.mission-detail { display: inline-block; margin-top: 7px; color: #5940a3; font-size: 12px; font-weight: 700; }
+.mission-detail { display: inline-block; color: #5940a3; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .mission-board .done-box { align-self: stretch; justify-content: center; min-width: 48px; padding: 5px; color: #475a69; font-weight: 700; border-radius: 12px; background: #f3f5fa; }
 .mission-board .done .done-box { background: #e3f5e9; color: #286340; }
 .mission-board .done-box input { width: 25px; height: 25px; }
@@ -245,6 +247,9 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
   .tiles { grid-template-columns: repeat(3, 1fr); }
   .footer-inner { grid-template-columns: 1fr; }
 }
+@media (min-width: 641px) and (max-width: 1100px) {
+  .mission-board .todo-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); }
+}
 @media (max-width: 640px) {
   .tiles { grid-template-columns: repeat(2, 1fr); }
   .footer-points { grid-template-columns: 1fr; }
@@ -254,6 +259,25 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
   .status { width: 100%; }
   .top { position: static; }
   .pixel-cart .slots { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 7px; padding: 11px; }
+}
+@media (max-width: 480px) {
+  .mission-board { padding: 13px; }
+  .mission-board .panel-head { gap: 10px; margin-bottom: 12px; }
+  .mission-progress { margin-top: 7px; }
+  .mission-board .controls { gap: 7px; }
+  .mission-board .chk { padding: 5px 9px; }
+  .mission-board .todo-list { gap: 9px; }
+  .mission-board .todo { grid-template-columns: 52px minmax(0, 1fr) 44px; gap: 8px; padding: 9px 8px; border-radius: 15px; }
+  .mission-energy { width: 50px; height: 50px; border-radius: 15px; }
+  .mission-energy strong { font-size: 18px; }
+  .mission-energy > span:last-child { margin-top: 2px; }
+  .mission-bolt { width: 17px; height: 17px; font-size: 10px; }
+  .mission-board .todo .where { font-size: 15px; line-height: 1.3; }
+  .mission-board .todo .meta { line-height: 1.35; }
+  .mission-bottom { gap: 2px 6px; margin-top: 3px; }
+  .mission-board .todo .tags { gap: 3px; }
+  .mission-board .tag { padding: 0 6px; }
+  .mission-board .done-box { min-width: 44px; min-height: 44px; padding: 3px 1px; }
 }
 /* 列印巡車單：螢幕上不顯示，列印時只印這一份 */
 .print-sheet { display: none; }

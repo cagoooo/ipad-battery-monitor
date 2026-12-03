@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.6.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.6.1'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -138,11 +138,9 @@
           <span class="mission-bolt" aria-hidden="true">✦</span><strong>${d.battery ?? '—'}<small>${d.battery == null ? '' : '%'}</small></strong><span>電量</span>
         </div>
         <button class="open" data-id="${d.id}" type="button">
-          <span class="mission-state">${isDone(d) ? '✓ 已標記檢查' : '● 待檢查'}</span>
-          <div class="where">${esc(where(d))}</div>
+          <div class="mission-heading"><div class="where">${esc(where(d))}</div><span class="mission-state">${isDone(d) ? '✓ 已標記檢查' : '● 待檢查'}</span></div>
           <div class="meta">${esc(d.name)}・${ago(d.reportedAt)}回報${d.trend != null && d.trend !== 0 ? `・比上次${d.trend > 0 ? '多' : '少'} ${Math.abs(d.trend)}%` : ''}</div>
-          <div class="tags">${tags(d)}</div>
-          <span class="mission-detail">查看詳情 →</span>
+          <div class="mission-bottom"><div class="tags">${tags(d)}</div><span class="mission-detail">查看詳情 →</span></div>
         </button>
         <label class="done-box"><input type="checkbox" data-done="${esc(d.id)}" aria-label="${esc(where(d))}已檢查" ${isDone(d) ? 'checked' : ''}><span>已檢查</span></label>
       </article>`).join('') : `<div class="empty">${allCount ? '已檢查的平板目前已隱藏；取消「隱藏已檢查」可再次查看。' : '目前沒有符合條件的待檢查平板，未回報的平板請另行確認。'}</div>`;
