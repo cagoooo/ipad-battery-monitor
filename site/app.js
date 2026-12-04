@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.6.1'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.6.2'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -165,12 +165,18 @@
           const old = d.flags.includes('stale');
           const unknown = d.battery == null;
           const warning = !old && d.flags.some((f) => PROBLEM.includes(f));
-          const status = old ? '資料過期' : unknown ? '資料不足' : warning ? d.flags.filter((f) => PROBLEM.includes(f)).map((f) => FLAG[f].t).join('、') : '電量正常';
+          const reasons = d.flags.filter((f) => PROBLEM.includes(f)).map((f) => FLAG[f].t);
+          const status = old ? '資料過期' : unknown ? `資料不足${reasons.length ? `，${reasons.join('、')}` : ''}` : warning ? reasons.join('、') : '電量正常';
+          // 同時有多種狀態時先標出最需要留意的電量；夜間及持低原因另用角標保留。
+          const severity = old ? 'old' : unknown ? 'missing' : d.flags.includes('critical') ? 'critical' : d.flags.includes('low') ? 'low' : warning ? 'review' : 'normal';
+          const secondary = !old ? `${d.flags.includes('night') ? '夜' : ''}${d.flags.includes('persist') ? '續' : ''}` : '';
+          const stateText = {old: '過期', missing: '未知', critical: '危險', low: '偏低', review: '待查', normal: ''}[severity];
           const label = `${where(d)}，${d.name}，電量${unknown ? '未知' : `${d.battery}%`}，${status}，${ago(d.reportedAt)}回報，點擊查看詳情`;
-          return `<button class="slot ${old ? 'stale' : ''} ${unknown ? 'unknown' : ''} ${warning ? 'flag' : ''}"
+          return `<button class="slot status-${severity} ${old ? 'stale' : ''} ${unknown ? 'unknown' : ''} ${warning ? 'flag' : ''} ${secondary ? 'has-secondary' : ''}"
             style="--c:${color(d)};--p:${Math.max(0, Math.min(100, Number(d.battery) || 0))};--o:${d.flags.includes('night') || d.flags.includes('persist') ? 'var(--night)' : color(d)}" data-id="${esc(d.id)}" type="button" title="${esc(label)}" aria-label="${esc(label)}">
-            <span class="slot-top"><span class="n">${slotNo(d)}</span><span class="slot-state" aria-hidden="true">${old || unknown ? '?' : warning ? '!' : '·'}</span></span>
+            <span class="slot-top"><span class="n">${slotNo(d)}</span><span class="slot-state" aria-hidden="true">${secondary || (old || unknown ? '?' : warning ? '!' : '·')}</span></span>
             <span class="v">${unknown ? '—' : d.battery}<small>${unknown ? '' : '%'}</small></span>
+            ${stateText ? `<span class="slot-status" aria-hidden="true">${stateText}</span>` : ''}
             <span class="pixel-meter" aria-hidden="true"><span class="pixel-meter-fill"></span></span>
           </button>`;
         }).join('')}</div><div class="pixel-cart-foot" aria-hidden="true"><span>■ ■ ■</span><span>點選平板查看詳情 ▸</span></div></div>`;
