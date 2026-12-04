@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.6.2'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.6.3'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -159,7 +159,8 @@
       const bad = list.filter((d) => !d.flags.includes('stale') && d.flags.some((f) => PROBLEM.includes(f))).length;
       const stale = list.filter((d) => d.flags.includes('stale')).length;
       const unknown = list.filter((d) => d.battery == null && !d.flags.includes('stale')).length;
-      return `<div class="cart pixel-cart"><div class="cart-head pixel-cart-head"><div><span class="pixel-caption">充電車</span><h3>${esc(k)}</h3></div>
+      const teachersOnly = list.every((d) => d.kind === 'teacher');
+      return `<div class="cart pixel-cart ${teachersOnly ? 'teacher-cart' : ''}"><div class="cart-head pixel-cart-head"><div><span class="pixel-caption">充電車</span><h3>${esc(k)}</h3></div>
         <span class="sum">${list.length} 台${bad ? `・<b>${bad} 台要注意</b>` : (stale || unknown ? '' : '・正常')}${stale ? `・${stale} 台沒回報` : ''}${unknown ? `・${unknown} 台電量未知` : ''}</span></div>
         <div class="slots">${list.map((d) => {
           const old = d.flags.includes('stale');

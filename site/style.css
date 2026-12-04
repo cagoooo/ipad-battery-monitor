@@ -165,6 +165,10 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
   border: 3px solid #293c39; border-radius: 3px; padding: 0;
   background: #e2eadb; box-shadow: 4px 4px 0 #a4b6a2;
 }
+/* 桌面充電車有兩欄以上時，老師機橫跨兩欄，減少需要捲動的格數。 */
+@media (min-width: 900px) {
+  .carts > .teacher-cart { grid-column: span 2; }
+}
 .pixel-cart-head {
   align-items: end; gap: 8px; margin: 0; padding: 12px 14px;
   color: #f6f7e9; background: #293c39; border-bottom: 4px solid #759779;
