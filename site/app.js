@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.6.4'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.6.5'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -63,6 +63,28 @@
     clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2200);
   }
 
+  // ── 重新整理後回到原本的位置 ─────────────────────────────
+  // 網頁載入時內容還是空的（資料抓到才畫出來），頁面很短，瀏覽器（尤其 iPhone Safari）會把捲動位置
+  // 夾到最底端，資料畫好後就停在頁尾。改成自己記位置：資料畫好後再捲回去，沒記錄就從頂端開始。
+  const SCROLL_KEY = 'ipadBatt.scrollY';
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  let scrollRestored = false;
+  function restoreScrollOnce() {
+    if (scrollRestored) return;
+    scrollRestored = true;
+    let y = 0;
+    try { y = Number(sessionStorage.getItem(SCROLL_KEY)) || 0; } catch { /* 無痕模式等讀不到就算了 */ }
+    window.scrollTo(0, Math.max(0, y));
+    // 圖表等內容晚一點才撐開高度時，再補一次（使用者已經自己捲動就不干擾）
+    setTimeout(() => { if (Math.abs(window.scrollY - y) < 2 || window.scrollY === 0) window.scrollTo(0, Math.max(0, y)); }, 300);
+  }
+  let scrollTimer;
+  window.addEventListener('scroll', () => {
+    if (!scrollRestored) return; // 還沒畫好前的假位置不要記
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => { try { sessionStorage.setItem(SCROLL_KEY, String(Math.round(window.scrollY))); } catch { /* 略過 */ } }, 150);
+  }, { passive: true });
+
   async function fetchData() {
     const st = $('#status');
     try {
@@ -75,6 +97,7 @@
       done = Object.fromEntries(Object.entries(done).filter(([k]) => valid.has(k)));
       save(DONE_KEY, done);
       render();
+      restoreScrollOnce();
       return true;
     } catch (e) {
       dataReadFailed = true;
