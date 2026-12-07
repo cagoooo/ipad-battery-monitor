@@ -365,6 +365,8 @@ def main():
         "thresholds": {"low": LOW, "critical": CRITICAL, "nightFull": NIGHT_FULL, "staleHours": STALE_HOURS,
                        "nightStart": "%02d:%02d" % NIGHT_START, "nightEnd": "%02d:%02d" % NIGHT_END},
         "carts": [label for _, label, _ in CARTS] + [OTHER],
+        # 詳情窗「到 Jamf 排查」按鈕用：只放主機網址（登入仍需網管自己輸入帳密），不放任何帳密
+        "jamfUrl": (CFG.get("jamfConsoleUrl") or os.environ.get("JAMF_URL") or "").rstrip("/"),
         "summary": summarize(devices),
         "devices": devices,
         "alerted": notify(devices, prev, now),

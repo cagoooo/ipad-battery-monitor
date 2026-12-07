@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.6.3'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.6.4'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -227,6 +227,15 @@
     return '電量正常 👍';
   }
 
+  // 到 Jamf 後台開這台的資產頁（網址裡的 id 就是 Jamf 行動裝置 ID）；登入由網管自己完成，這裡不放帳密
+  function jamfLink(d) {
+    const base = /^https:\/\/[\w.-]+$/.test(data.jamfUrl || '') ? data.jamfUrl : '';
+    if (!base || !/^\d+$/.test(String(d.id))) return '';
+    const url = `${base}/mobileDevices.html?id=${encodeURIComponent(d.id)}&o=r`;
+    return `<a class="btn jamf-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">🔧 到 Jamf 排查這台（另開分頁）</a>
+      <p class="jamf-note">需要網管帳號登入 Jamf 才看得到。</p>`;
+  }
+
   function openDetail(id) {
     const d = data.devices.find((x) => x.id === id); if (!d) return;
     $('#detailBody').innerHTML = `
@@ -241,6 +250,7 @@
         <dt>最後連線時間</dt><dd>${when(d.contactAt)}（${ago(d.contactAt)}）</dd>
       </dl>
       <div class="advice">💡 ${advice(d)}</div>
+      ${jamfLink(d)}
       ${chart(d.history)}`;
     $('#detail').showModal();
   }

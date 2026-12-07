@@ -235,6 +235,8 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 .detail dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 14px 0; font-size: var(--fs-sm); }
 .detail dt { color: var(--muted); }
 .detail dd { margin: 0; font-weight: 600; }
+.detail .jamf-link { display: flex; justify-content: center; margin-top: 12px; padding: 10px 16px; white-space: normal; text-align: center; text-decoration: none; font-weight: 700; }
+.detail .jamf-note { margin: 6px 0 0; text-align: center; font-size: var(--fs-xs, .8rem); color: #777; }
 .detail .advice { background: #fff6e6; border-radius: 12px; padding: 12px 14px; font-size: var(--fs-sm); }
 .chart { width: 100%; height: auto; margin-top: 8px; }
 .chart-cap { font-size: 13px; color: var(--muted); }
