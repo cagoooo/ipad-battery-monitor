@@ -27,7 +27,9 @@ import urllib.parse
 import urllib.request
 
 UTC = dt.timezone.utc
-HISTORY_MAX = 80
+HISTORY_MAX = 240          # 每台紀錄的保險上限
+HISTORY_FULL_HOURS = 48    # 最近這段時間的紀錄全部保留（判斷規則只看這段）
+HISTORY_BUCKET_HOURS = 3   # 更舊的紀錄每幾小時留一筆
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -175,6 +177,21 @@ def charged_since(hist, since_iso, rise=2):
     return False
 
 
+def thin_history(hist):
+    """hist 已依時間排序。每 30 分鐘一筆全留的話幾天就爆量，所以舊紀錄抽樣，才能留滿 14 天。"""
+    if not hist:
+        return []
+    full_from = parse_time(hist[-1][0]) - dt.timedelta(hours=HISTORY_FULL_HOURS)
+    old, recent = {}, []
+    for p in hist:
+        t = parse_time(p[0])
+        if t >= full_from:
+            recent.append(p)
+        else:
+            old[int(t.timestamp() // (HISTORY_BUCKET_HOURS * 3600))] = p  # 同一時段只留最後一筆
+    return (list(old.values()) + recent)[-HISTORY_MAX:]
+
+
 def build(devs, prev, now):
     prev_by_id = {str(d["id"]): d for d in prev.get("devices", [])}
     cutoff = now - dt.timedelta(days=HISTORY_DAYS)
@@ -194,7 +211,7 @@ def build(devs, prev, now):
             hist.append([iso(rep), bat])
         # 依時間排好：Jamf 偶爾會把「回報時間」倒回比較舊的一筆，不排序的話最新一筆會算錯
         uniq = {p[0]: p for p in hist if parse_time(p[0]) and parse_time(p[0]) >= cutoff}  # 同一時間只留一筆
-        hist = sorted(uniq.values(), key=lambda p: parse_time(p[0]))[-HISTORY_MAX:]
+        hist = thin_history(sorted(uniq.values(), key=lambda p: parse_time(p[0])))
 
         flags = []
         night_of = None  # 「半夜沒充飽」是哪一晚（台灣日期），每晚各提醒一次
