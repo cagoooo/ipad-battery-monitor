@@ -217,6 +217,20 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 .pixel-cart .status-review .slot-state, .pixel-cart .slot.has-secondary .slot-state { background: #5140a0; color: #fff; }
 .pixel-cart .slot:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #668276; }
 .pixel-cart .slot:focus-visible { outline: 3px solid #144b9c; outline-offset: 3px; z-index: 1; }
+.slot-cell { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.slot-cell > .slot { flex: 1; width: 100%; }
+.slot-jamf { display: flex; align-items: center; justify-content: center; min-height: 30px; border: 2px solid #1f6f5c; background: #e8f3ef; color: #14503f; font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.slot-jamf:hover { background: #1f6f5c; color: #fff; }
+.slot-jamf:focus-visible { outline: 3px solid #144b9c; outline-offset: 2px; }
+.slot-jamf.age-month { border-color: #9a4d00; background: #9a4d00; color: #fff; }
+.slot-jamf.age-long { border-color: #b3261e; background: #b3261e; color: #fff; }
+.pixel-cart .slot.status-old.age-month { background: #ffe3bd; border-color: #9a4d00; outline: 3px solid #b85c00; }
+.pixel-cart .slot.status-old.age-long { background: #ffd6d0; border-color: #a82018; outline: 3px solid #b3261e; }
+.pixel-cart .age-month .slot-status, .pixel-cart .slot.stale.age-month .slot-state { background: #9a4d00; }
+.pixel-cart .age-long .slot-status, .pixel-cart .slot.stale.age-long .slot-state { background: #b3261e; }
+.sum-overdue { padding: 0 8px; border-radius: 999px; background: #b3261e; color: #fff; }
+.c-month { background: #b85c00; }
+.c-long { background: #b3261e; }
 .pixel-cart-foot { display: flex; justify-content: space-between; gap: 6px; padding: 6px 14px; border-top: 2px solid #9fb39d; color: #4b6558; background: #cbdcc7; font-size: 11px; font-weight: 700; }
 
 /* 失聯清單 */

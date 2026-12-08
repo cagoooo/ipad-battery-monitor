@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.9.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.10.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -185,35 +185,41 @@
       const bad = list.filter((d) => !d.flags.includes('stale') && d.flags.some((f) => PROBLEM.includes(f))).length;
       const stale = list.filter((d) => d.flags.includes('stale')).length;
       const unknown = list.filter((d) => d.battery == null && !d.flags.includes('stale')).length;
+      const overdue = list.filter((d) => overdueTier(d)).length;
       const teachersOnly = list.every((d) => d.kind === 'teacher');
       return `<div class="cart pixel-cart ${teachersOnly ? 'teacher-cart' : ''}"><div class="cart-head pixel-cart-head"><div><span class="pixel-caption">充電車</span><h3>${esc(k)}</h3></div>
-        <span class="sum">${list.length} 台${bad ? `・<b>${bad} 台要注意</b>` : (stale || unknown ? '' : '・正常')}${stale ? `・${stale} 台電量過期` : ''}${unknown ? `・${unknown} 台電量未知` : ''}</span></div>
+        <span class="sum">${list.length} 台${bad ? `・<b>${bad} 台要注意</b>` : (stale || unknown ? '' : '・正常')}${stale ? `・${stale} 台電量過期` : ''}${overdue ? `・<b class="sum-overdue">${overdue} 台逾 1 個月</b>` : ''}${unknown ? `・${unknown} 台電量未知` : ''}</span></div>
         <div class="slots">${list.map((d) => {
           const old = d.flags.includes('stale');
           const unknown = d.battery == null;
           const warning = !old && d.flags.some((f) => PROBLEM.includes(f));
           const reasons = d.flags.filter((f) => PROBLEM.includes(f)).map((f) => FLAG[f].t);
-          const status = old ? '資料過期' : unknown ? `資料不足${reasons.length ? `，${reasons.join('、')}` : ''}` : warning ? reasons.join('、') : '電量正常';
+          const tier = overdueTier(d);
+          const status = old ? `${isOffline(d) ? '失聯' : '電量沒更新'}${tier ? `，${tier.t}` : ''}` : unknown ? `資料不足${reasons.length ? `，${reasons.join('、')}` : ''}` : warning ? reasons.join('、') : '電量正常';
           // 同時有多種狀態時先標出最需要留意的電量；夜間及持低原因另用角標保留。
           const severity = old ? 'old' : unknown ? 'missing' : d.flags.includes('critical') ? 'critical' : d.flags.includes('low') ? 'low' : warning ? 'review' : 'normal';
           const secondary = !old ? `${d.flags.includes('night') ? '夜' : ''}${d.flags.includes('persist') ? '續' : ''}` : '';
-          const stateText = {old: '過期', missing: '未知', critical: '危險', low: '偏低', review: '待查', normal: ''}[severity];
+          const stateText = {old: tier ? tier.short : isOffline(d) ? '失聯' : '沒更新', missing: '未知', critical: '危險', low: '偏低', review: '待查', normal: ''}[severity];
           const label = `${where(d)}，${d.name}，電量${unknown ? '未知' : `${d.battery}%`}，${status}，${ago(d.reportedAt)}回報，點擊查看詳情`;
-          return `<button class="slot status-${severity} ${old ? 'stale' : ''} ${unknown ? 'unknown' : ''} ${warning ? 'flag' : ''} ${secondary ? 'has-secondary' : ''}"
+          // 要留意的格子下面直接放 Jamf 按鈕；正常的格子保持乾淨（點開詳情一樣能跳 Jamf）
+          const url = old || unknown || warning ? jamfUrlOf(d) : '';
+          return `<div class="slot-cell"><button class="slot ${tier ? tier.cls : ''} status-${severity} ${old ? 'stale' : ''} ${unknown ? 'unknown' : ''} ${warning ? 'flag' : ''} ${secondary ? 'has-secondary' : ''}"
             style="--c:${color(d)};--p:${Math.max(0, Math.min(100, Number(d.battery) || 0))};--o:${d.flags.includes('night') || d.flags.includes('persist') ? 'var(--night)' : color(d)}" data-id="${esc(d.id)}" type="button" title="${esc(label)}" aria-label="${esc(label)}">
             <span class="slot-top"><span class="n">${slotNo(d)}</span><span class="slot-state" aria-hidden="true">${secondary || (old || unknown ? '?' : warning ? '!' : '·')}</span></span>
             <span class="v">${unknown ? '—' : d.battery}<small>${unknown ? '' : '%'}</small></span>
             ${stateText ? `<span class="slot-status" aria-hidden="true">${stateText}</span>` : ''}
             <span class="pixel-meter" aria-hidden="true"><span class="pixel-meter-fill"></span></span>
-          </button>`;
+          </button>${url ? `<a class="slot-jamf ${tier ? tier.cls : ''}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="到 Jamf 排查這台（另開分頁）" aria-label="到 Jamf 排查 ${esc(where(d))}（另開分頁）">🔧Jamf</a>` : ''}</div>`;
         }).join('')}</div><div class="pixel-cart-foot" aria-hidden="true"><span>■ ■ ■</span><span>點選平板查看詳情 ▸</span></div></div>`;
     }).join('');
   }
 
   // 沒消息越久顏色越醒目：超過 30 天橘色、超過 60 天紅色（顏色之外也有文字標籤）
-  const AGE_TIERS = [{ days: 60, cls: 'age-long', t: '超過 2 個月' }, { days: 30, cls: 'age-month', t: '超過 1 個月' }];
+  const AGE_TIERS = [{ days: 60, cls: 'age-long', t: '超過 2 個月', short: '逾2月' }, { days: 30, cls: 'age-month', t: '超過 1 個月', short: '逾1月' }];
   const daysSince = (iso) => (iso ? (Date.parse(data.generatedAt) - Date.parse(iso)) / 864e5 : Infinity);
   const ageTier = (iso) => AGE_TIERS.find((x) => daysSince(iso) > x.days);
+  // 失聯的看最後連線時間；有連線的看電量資料時間（跟下方兩區清單同一套）
+  const overdueTier = (d) => (d.flags.includes('stale') ? ageTier(isOffline(d) ? d.contactAt : d.reportedAt) : undefined);
 
   // 左半邊看詳情，右半邊直接開 Jamf（兩個並排的控制項，不能把連結包在按鈕裡）
   function staleItem(d, since, timeText, title) {

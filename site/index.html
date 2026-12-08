@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="iPad 電量監控站｜石門國小資訊組">
 <meta name="twitter:description" content="每 30 分鐘自動從 Jamf 巡查全校 iPad 電量，找出可能沒插好或壞掉的充電線。">
 <meta name="twitter:image" content="https://cagoooo.github.io/ipad-battery-monitor/og.png?v=1.3.0">
-<link rel="stylesheet" href="style.css?v=1.9.0">
+<link rel="stylesheet" href="style.css?v=1.10.0">
 </head>
 <body>
 <header class="top">
@@ -72,7 +72,7 @@
     <div class="panel-head">
       <div>
         <h2>🛒 充電車總覽</h2>
-        <p class="hint">每張卡片是一台平板，色條長度代表回報電量；卡片顏色與文字標示狀態。角標「夜」代表半夜沒充飽、「續」代表連續低電量。資料過期或未知時優先顯示灰色，其餘先顯示較急的電量狀態。點一下查看詳情。</p>
+        <p class="hint">每張卡片是一台平板，色條長度代表回報電量；卡片顏色與文字標示狀態。角標「夜」代表半夜沒充飽、「續」代表連續低電量。資料過期或未知時優先顯示灰色（超過 1 個月轉橘色、超過 2 個月轉紅色），其餘先顯示較急的電量狀態。需要留意的格子下方有「🔧Jamf」可直接排查。點一下查看詳情。</p>
       </div>
       <div class="legend">
         <span><i class="c-ok"></i>正常</span>
@@ -80,6 +80,8 @@
         <span><i class="c-crit"></i>危險（低於 <b data-t="critical">20</b>%）</span>
         <span><i class="c-review"></i>待查（半夜／連續低電量）</span>
         <span><i class="c-stale"></i>過期／未知</span>
+        <span><i class="c-month"></i>逾 1 個月</span>
+        <span><i class="c-long"></i>逾 2 個月</span>
       </div>
     </div>
     <div id="carts" class="carts"></div>
@@ -139,7 +141,7 @@
     <p class="site-credit">Made with <span class="site-credit__heart" aria-label="愛心">❤️</span> by
       <a href="https://cagoooo.github.io/Akai/" target="_blank" rel="noopener noreferrer" class="site-credit__author">阿凱老師</a>
       <span class="footer-school"><span class="footer-dot" aria-hidden="true">・</span><span data-school="fullName">桃園市龍潭區石門國民小學</span></span></p>
-    <p class="version-tag">v1.9.0</p>
+    <p class="version-tag">v1.10.0</p>
   </div>
 </footer>
 
@@ -150,6 +152,6 @@
   <button type="button" class="btn-update" id="updateNow">立即更新</button>
   <button type="button" class="btn-later" id="updateLater" aria-label="稍後再說">稍後</button>
 </div>
-<script src="app.js?v=1.9.0"></script>
+<script src="app.js?v=1.10.0"></script>
 </body>
 </html>
