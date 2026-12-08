@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.8.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.9.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -38,7 +38,7 @@
     if (m < 60) return `${Math.round(m)} 分鐘前`;
     if (m < 60 * 24) return `${Math.round(m / 60)} 小時前`;
     const d = Math.round(m / 1440);
-    return d < 60 ? `${d} 天前` : `${Math.round(d / 30)} 個月前`;
+    return d < 60 ? `${d} 天前` : `${Math.floor(d / 30)} 個月前`;
   }
   function when(iso) {
     if (!iso) return '—';
@@ -210,17 +210,35 @@
     }).join('');
   }
 
+  // 沒消息越久顏色越醒目：超過 30 天橘色、超過 60 天紅色（顏色之外也有文字標籤）
+  const AGE_TIERS = [{ days: 60, cls: 'age-long', t: '超過 2 個月' }, { days: 30, cls: 'age-month', t: '超過 1 個月' }];
+  const daysSince = (iso) => (iso ? (Date.parse(data.generatedAt) - Date.parse(iso)) / 864e5 : Infinity);
+  const ageTier = (iso) => AGE_TIERS.find((x) => daysSince(iso) > x.days);
+
+  // 左半邊看詳情，右半邊直接開 Jamf（兩個並排的控制項，不能把連結包在按鈕裡）
+  function staleItem(d, since, timeText, title) {
+    const url = jamfUrlOf(d), tier = ageTier(since);
+    return `<div class="stale-item ${tier ? tier.cls : ''}"><button class="stale-open" data-id="${esc(d.id)}" type="button" title="${esc(d.name)}：查看詳情"><b>${esc(title)}<span>${d.battery ?? '?'}%</span></b><small>${timeText}</small>${tier ? `<em>⚠ ${tier.t}</em>` : ''}</button>${url
+      ? `<a class="stale-jamf" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="到 Jamf 排查這台（另開分頁）" aria-label="到 Jamf 排查 ${esc(where(d))}（另開分頁）"><span aria-hidden="true">🔧</span>Jamf</a>` : ''}</div>`;
+  }
+  const shortNo = (d) => (d.kind === 'other' ? d.name : `${slotNo(d)} 號`);
+  const contactText = (d) => (d.contactAt ? `${ago(d.contactAt)}連線` : '從未連線');
+
+  // 超過 1 個月沒連線的另外拉到最上面，最久的排前面
+  function renderPriority() {
+    const list = data.devices.filter((d) => isOffline(d) && ageTier(d.contactAt))
+      .sort((a, b) => (Date.parse(a.contactAt) || 0) - (Date.parse(b.contactAt) || 0));
+    $('#priorityList').hidden = !list.length;
+    $('#priorityList').innerHTML = list.length ? `<h3>🚨 優先聯繫：超過 1 個月沒連線<span>（${list.length} 台）</span></h3>
+      <div class="stale-items">${list.map((d) => staleItem(d, d.contactAt, `最後連線 ${d.contactAt ? new Date(d.contactAt).toLocaleDateString('zh-TW') : '從未'}`, where(d))).join('')}</div>` : '';
+  }
+
   // 跟充電車總覽一樣依車分組（照 config.json 的車子順序），車內依格號排
-  function renderStaleList(el, match, word, timeOf, emptyText) {
+  function renderStaleList(el, match, word, sinceOf, timeOf, emptyText) {
     const html = cartGroups().map(([label, list]) => {
       const st = list.filter(match);
       if (!st.length) return '';
-      // 左半邊看詳情，右半邊直接開 Jamf（兩個並排的控制項，不能把連結包在按鈕裡）
-      const items = st.map((d) => {
-        const url = jamfUrlOf(d);
-        return `<div class="stale-item"><button class="stale-open" data-id="${esc(d.id)}" type="button" title="${esc(d.name)}：查看詳情"><b>${d.kind === 'other' ? esc(d.name) : `${slotNo(d)} 號`}<span>${d.battery ?? '?'}%</span></b><small>${timeOf(d)}</small></button>${url
-          ? `<a class="stale-jamf" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="到 Jamf 排查這台（另開分頁）" aria-label="到 Jamf 排查 ${esc(where(d))}（另開分頁）"><span aria-hidden="true">🔧</span>Jamf</a>` : ''}</div>`;
-      }).join('');
+      const items = st.map((d) => staleItem(d, sinceOf(d), timeOf(d), shortNo(d))).join('');
       return `<div class="cart stale-cart"><div class="cart-head"><h3>${esc(label)}</h3>
         <span class="sum">${st.length} 台${word}・共 ${list.length} 台</span></div>
         <div class="stale-items">${items}</div></div>`;
@@ -229,9 +247,10 @@
   }
 
   function renderStale() {
-    renderStaleList('#staleList', isOffline, '失聯', (d) => (d.contactAt ? `${ago(d.contactAt)}連線` : '從未連線'),
+    renderPriority();
+    renderStaleList('#staleList', isOffline, '失聯', (d) => d.contactAt, contactText,
       `全部平板 ${staleDays()} 天內都有跟 Jamf 聯絡 👍`);
-    renderStaleList('#idleList', (d) => d.flags.includes('stale') && !isOffline(d), '沒更新',
+    renderStaleList('#idleList', (d) => d.flags.includes('stale') && !isOffline(d), '沒更新', (d) => d.reportedAt,
       (d) => (d.reportedAt ? `電量是${ago(d.reportedAt)}的` : '沒有電量紀錄'), '有連線的平板，電量都有更新 👍');
   }
 

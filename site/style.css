@@ -231,6 +231,16 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 .stale-jamf { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 52px; padding: 4px 6px; border-left: 1px solid var(--line); background: #e8f3ef; color: #14503f; font-size: 12px; font-weight: 700; text-decoration: none; }
 .stale-jamf:hover { background: #1f6f5c; color: #fff; }
 .stale-open:focus-visible, .stale-jamf:focus-visible { outline: 3px solid #144b9c; outline-offset: -3px; }
+.stale-open em { display: inline-block; margin-top: 3px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-style: normal; font-weight: 700; color: #fff; }
+.stale-item.age-month { border: 2px solid #b85c00; background: #fff3e0; }
+.stale-item.age-month em { background: #9a4d00; }
+.stale-item.age-long { border: 2px solid #b3261e; background: #fdecea; }
+.stale-item.age-long em { background: #b3261e; }
+.stale-item.age-month .stale-open small, .stale-item.age-long .stale-open small { color: var(--ink); }
+.priority { margin-bottom: 14px; padding: 12px 14px; border: 2px solid #b3261e; border-radius: 14px; background: #fff8f7; }
+.priority h3 { margin: 0 0 10px; color: #8f1d17; font-size: var(--fs-md, 1.05rem); }
+.priority h3 span { white-space: nowrap; }
+.priority .stale-items { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 
 .how ol { margin: 10px 0 0; padding-left: 1.4em; display: grid; gap: 6px; }
 
