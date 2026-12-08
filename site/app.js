@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.7.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.8.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -215,7 +215,12 @@
     const html = cartGroups().map(([label, list]) => {
       const st = list.filter(match);
       if (!st.length) return '';
-      const items = st.map((d) => `<button class="stale-item" data-id="${esc(d.id)}" type="button" title="${esc(d.name)}">${d.kind === 'other' ? esc(d.name) : `${slotNo(d)} 號`}<small>${d.battery ?? '?'}%・${timeOf(d)}</small></button>`).join('');
+      // 左半邊看詳情，右半邊直接開 Jamf（兩個並排的控制項，不能把連結包在按鈕裡）
+      const items = st.map((d) => {
+        const url = jamfUrlOf(d);
+        return `<div class="stale-item"><button class="stale-open" data-id="${esc(d.id)}" type="button" title="${esc(d.name)}：查看詳情"><b>${d.kind === 'other' ? esc(d.name) : `${slotNo(d)} 號`}<span>${d.battery ?? '?'}%</span></b><small>${timeOf(d)}</small></button>${url
+          ? `<a class="stale-jamf" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="到 Jamf 排查這台（另開分頁）" aria-label="到 Jamf 排查 ${esc(where(d))}（另開分頁）"><span aria-hidden="true">🔧</span>Jamf</a>` : ''}</div>`;
+      }).join('');
       return `<div class="cart stale-cart"><div class="cart-head"><h3>${esc(label)}</h3>
         <span class="sum">${st.length} 台${word}・共 ${list.length} 台</span></div>
         <div class="stale-items">${items}</div></div>`;
@@ -261,10 +266,14 @@
   }
 
   // 到 Jamf 後台開這台的資產頁（網址裡的 id 就是 Jamf 行動裝置 ID）；登入由網管自己完成，這裡不放帳密
-  function jamfLink(d) {
+  function jamfUrlOf(d) {
     const base = /^https:\/\/[\w.-]+$/.test(data.jamfUrl || '') ? data.jamfUrl : '';
     if (!base || !/^\d+$/.test(String(d.id))) return '';
-    const url = `${base}/mobileDevices.html?id=${encodeURIComponent(d.id)}&o=r`;
+    return `${base}/mobileDevices.html?id=${encodeURIComponent(d.id)}&o=r`;
+  }
+  function jamfLink(d) {
+    const url = jamfUrlOf(d);
+    if (!url) return '';
     return `<a class="btn jamf-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">🔧 到 Jamf 排查這台（另開分頁）</a>
       <p class="jamf-note">需要網管帳號登入 Jamf 才看得到。</p>`;
   }

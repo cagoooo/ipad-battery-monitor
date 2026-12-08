@@ -221,9 +221,16 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 
 /* 失聯清單 */
 .stale-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; align-items: start; }
-.stale-items { display: flex; flex-wrap: wrap; gap: 8px; }
-.stale-item { border: 1px solid var(--line); background: #f7f7f5; border-radius: 999px; padding: 6px 14px; font-size: var(--fs-sm); color: var(--ink); }
-.stale-item small { color: var(--muted); margin-left: 6px; }
+.stale-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 172px), 1fr)); gap: 8px; }
+.stale-item { display: flex; align-items: stretch; min-width: 0; border: 1px solid var(--line); background: #fff; border-radius: 12px; overflow: hidden; }
+.stale-open { flex: 1; min-width: 0; min-height: 52px; border: 0; background: none; padding: 6px 10px; text-align: left; color: var(--ink); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.stale-open b { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.stale-open b span { font-weight: 500; color: var(--muted); }
+.stale-open small { display: block; color: var(--muted); }
+.stale-open:hover { background: #f2f1ec; }
+.stale-jamf { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 52px; padding: 4px 6px; border-left: 1px solid var(--line); background: #e8f3ef; color: #14503f; font-size: 12px; font-weight: 700; text-decoration: none; }
+.stale-jamf:hover { background: #1f6f5c; color: #fff; }
+.stale-open:focus-visible, .stale-jamf:focus-visible { outline: 3px solid #144b9c; outline-offset: -3px; }
 
 .how ol { margin: 10px 0 0; padding-left: 1.4em; display: grid; gap: 6px; }
 
