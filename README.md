@@ -63,18 +63,11 @@ GitHub 免費帳號的網頁一定是**公開的**，知道網址的人都看得
 
 > 用 Fork 也可以，但 Fork 出來的專案預設會關掉自動流程，要到 **Actions** 分頁按「I understand my workflows, go ahead and enable them」。
 
-### 步驟 2：在 Jamf 建立唯讀的 API 帳號（建議）
+### 步驟 2：準備學校的 Jamf 帳號
 
-不建議直接用管理員帳密。到 Jamf Pro **設定 → 系統 → API 角色與用戶端**：
+準備學校平常登入 Jamf Pro 使用的管理帳號、密碼和 Jamf 網址。石門國小目前就是使用這種方式，不需要另外申請 API 用戶端。帳號需要有讀取行動裝置的權限；若要啟用定期請平板回報，也需要能傳送清查要求。
 
-1. **API 角色**：新增一個角色，權限勾「讀取行動裝置」（Read Mobile Devices）。如果要用「每小時請平板回報」，再勾「傳送行動裝置清查要求」之類的權限（名稱以你的 Jamf 畫面為準，可以搜尋 Inventory）。
-2. **API 用戶端**：新增用戶端，套用上面的角色、啟用，按「產生用戶端密碼」，記下 **用戶端 ID** 和 **用戶端密碼**（密碼只會出現一次）。
-
-> **設定裡找不到「API 角色與用戶端」？** 由教育部／教育局統一建置的學校 Jamf，學校拿到的管理帳號通常看不到這個設定，也不能新增帳號（石門實際檢查確認）。這時有兩條路：
-> 1. 先用學校的管理帳號密碼（填 `JAMF_USER`／`JAMF_PASSWORD`），石門目前就是這樣用，帳密只存在 GitHub Secrets。
-> 2. 請教育局的 Jamf 管理者幫學校建一個 API 用戶端，權限只給「讀取行動裝置」和「傳送清查要求」，拿到後填 `JAMF_CLIENT_ID`／`JAMF_CLIENT_SECRET`。
->
-> 兩種都設定時，程式先用 API 用戶端；用戶端失敗會自動改用帳號密碼，執行紀錄會寫出這次用哪一種登入。用戶端方式程式已支援，但石門還沒實際用過。
+帳號與密碼請依下一步存入 GitHub Secrets，不要寫進程式碼或貼到對話中。
 
 ### 步驟 3：把帳密放進 GitHub 保險箱
 
@@ -85,8 +78,7 @@ GitHub 免費帳號的網頁一定是**公開的**，知道網址的人都看得
 | 名稱 | 填什麼 |
 |---|---|
 | `JAMF_URL` | 你們的 Jamf 網址，例如 `https://xxxx.jamfcloud.com`（結尾不要加 `/`） |
-| `JAMF_CLIENT_ID` / `JAMF_CLIENT_SECRET` | 步驟 2 的用戶端 ID 和密碼（有設定就優先使用） |
-| `JAMF_USER` / `JAMF_PASSWORD` | 沒有用戶端時才填帳號密碼 |
+| `JAMF_USER` / `JAMF_PASSWORD` | 步驟 2 準備的 Jamf 管理帳號和密碼 |
 | `GCHAT_WEBHOOK` | 選填：Google Chat 聊天室的 Webhook 網址（步驟 7） |
 
 **Variables 分頁**（一般設定，選用）：
