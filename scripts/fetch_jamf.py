@@ -3,8 +3,8 @@
 只用 Python 標準函式庫（GitHub Actions 不必安裝套件）。
 帳密只從環境變數讀取：
   JAMF_URL               例：https://xxxx.jamfcloud.com
-  JAMF_CLIENT_ID / JAMF_CLIENT_SECRET   （建議：Jamf「API 角色與用戶端」建立的唯讀用戶端）
-  或 JAMF_USER / JAMF_PASSWORD           （沒有用戶端時退而使用帳號密碼）
+  JAMF_USER / JAMF_PASSWORD              學校現有的 Jamf 管理帳號與密碼
+  JAMF_CLIENT_ID / JAMF_CLIENT_SECRET    （相容既有設定，選填）若兩種憑證都設定，程式優先使用用戶端
   GCHAT_WEBHOOK          （選填）Google Chat 聊天室的 Webhook 網址，有新問題時推播
   JAMF_SEND_UPDATE_INVENTORY=1           （選填）請所有平板立刻回報最新電量
   JAMF_UPDATE_INTERVAL_MIN=30            （選填）上面的指令多久送一次，預設 30 分鐘
