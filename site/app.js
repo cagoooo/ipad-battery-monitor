@@ -6,13 +6,13 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.11.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.11.1'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
     night: { t: '半夜沒充飽', c: 'var(--night)' },
     persist: { t: '連續低電量', c: 'var(--crit)' },
-    stale: { t: '電量沒更新', c: 'var(--stale)' },
+    stale: { t: '沒回報', c: 'var(--stale)' },
   };
   const PROBLEM = ['critical', 'low', 'night', 'persist'];
   let data = null;
@@ -58,7 +58,7 @@
   const batt = (d, c = color(d)) => `<span class="batt" style="--c:${c};--p:${d.battery ?? 0}"><span>${d.battery ?? '?'}%</span></span>`;
   // 失聯＝連 Jamf 都超過門檻沒聯絡；其餘「過期」的平板有連線，只是電量清單沒交回來
   const isOffline = (d) => d.flags.includes('stale') && (!d.contactAt || Date.parse(data.generatedAt) - Date.parse(d.contactAt) > data.thresholds.staleHours * 3600e3);
-  // 淡色提醒：還沒到失聯／沒更新，但已經好幾天沒回報電量（週末、連假後常見），格子只加淺色小標，不嚇人
+  // 淡色提醒：還沒到失聯／沒回報，但已經好幾天沒回報電量（週末、連假後常見），格子只加淺色小標，不嚇人
   const softHours = () => data.thresholds.softStaleHours || 72;
   const softAgeH = (d) => (d.reportedAt ? (Date.parse(data.generatedAt) - Date.parse(d.reportedAt)) / 3600e3 : 0);
   const isSoft = (d) => !d.flags.includes('stale') && d.reportedAt && softAgeH(d) > softHours();
@@ -149,7 +149,7 @@
       { n: data.devices.filter((d) => d.kind === 'student' && d.flags.includes('critical') && !d.flags.includes('stale')).length, l: `學生機低於 ${th.critical}%`, sub: '最優先處理', c: 'var(--crit)', go: '#todo' },
       { n: data.devices.filter((d) => d.flags.includes('night')).length, l: '半夜沒充飽', sub: `${nightRange()} 回報不到 ${th.nightFull}%`, c: 'var(--night)', go: '#todo' },
       { n: lowAll, l: `全校低於 ${th.low}%`, sub: `含老師機・共 ${s.total} 台`, c: 'var(--low)', go: '#carts' },
-      { n: s.stale, l: `${staleDays()} 天以上沒更新電量`, sub: `失聯 ${data.devices.filter(isOffline).length} 台・有連線 ${s.stale - data.devices.filter(isOffline).length} 台`, c: 'var(--stale)', go: '#staleList' },
+      { n: s.stale, l: `${staleDays()} 天以上沒回報電量`, sub: `失聯 ${data.devices.filter(isOffline).length} 台・有連線 ${s.stale - data.devices.filter(isOffline).length} 台`, c: 'var(--stale)', go: '#staleList' },
     ];
     $('#tiles').innerHTML = tiles.map((t, i) => `<button class="tile" data-go="${t.go}" style="--c:${t.c}"><div class="num">${t.n}</div><div class="lbl">${t.l}</div><small>${t.sub}</small></button>`).join('');
     $('#tiles').querySelectorAll('.tile').forEach((b) => b.addEventListener('click', () => document.querySelector(b.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' })));
@@ -175,7 +175,7 @@
           <div class="mission-bottom"><div class="tags">${tags(d)}</div><span class="mission-detail">查看詳情 →</span></div>
         </button>
         <label class="done-box"><input type="checkbox" data-done="${esc(d.id)}" aria-label="${esc(where(d))}已檢查" ${isDone(d) ? 'checked' : ''}><span>已檢查</span></label>
-      </article>`).join('') : `<div class="empty">${allCount ? '已檢查的平板目前已隱藏；取消「隱藏已檢查」可再次查看。' : '目前沒有符合條件的待檢查平板，電量沒更新的平板請另行確認。'}</div>`;
+      </article>`).join('') : `<div class="empty">${allCount ? '已檢查的平板目前已隱藏；取消「隱藏已檢查」可再次查看。' : '目前沒有符合條件的待檢查平板，電量沒回報的平板請另行確認。'}</div>`;
   }
 
   function renderCarts() {
@@ -204,12 +204,12 @@
           const tier = overdueTier(d);
           const soft = isSoft(d);
           const softNote = soft ? `，已 ${softDaysOf(d)} 天沒回報電量，數字是舊的` : '';
-          const status = old ? `${isOffline(d) ? '失聯' : '電量沒更新'}${tier ? `，${tier.t}` : ''}` : unknown ? `資料不足${reasons.length ? `，${reasons.join('、')}` : ''}` : warning ? reasons.join('、') : '電量正常';
+          const status = old ? `${isOffline(d) ? '失聯' : '沒回報'}${tier ? `，${tier.t}` : ''}` : unknown ? `資料不足${reasons.length ? `，${reasons.join('、')}` : ''}` : warning ? reasons.join('、') : '電量正常';
           const statusFull = status + (old ? '' : softNote);
           // 同時有多種狀態時先標出最需要留意的電量；夜間及持低原因另用角標保留。
           const severity = old ? 'old' : unknown ? 'missing' : d.flags.includes('critical') ? 'critical' : d.flags.includes('low') ? 'low' : warning ? 'review' : 'normal';
           const secondary = !old ? `${d.flags.includes('night') ? '夜' : ''}${d.flags.includes('persist') ? '續' : ''}` : '';
-          const stateText = {old: tier ? tier.short : isOffline(d) ? '失聯' : '沒更新', missing: '未知', critical: '危險', low: '偏低', review: '待查', normal: soft ? `${softDaysOf(d)}天` : ''}[severity];
+          const stateText = {old: tier ? tier.short : isOffline(d) ? '失聯' : '沒回報', missing: '未知', critical: '危險', low: '偏低', review: '待查', normal: soft ? `${softDaysOf(d)}天` : ''}[severity];
           const label = `${where(d)}，${d.name}，電量${unknown ? '未知' : `${d.battery}%`}，${statusFull}，${ago(d.reportedAt)}回報，點擊查看詳情`;
           // 要留意的格子下面直接放 Jamf 按鈕；正常的格子保持乾淨（點開詳情一樣能跳 Jamf）
           const url = old || unknown || warning ? jamfUrlOf(d) : '';
@@ -266,7 +266,7 @@
     renderPriority();
     renderStaleList('#staleList', isOffline, '失聯', (d) => d.contactAt, contactText,
       `全部平板 ${staleDays()} 天內都有跟 Jamf 聯絡 👍`);
-    renderStaleList('#idleList', (d) => d.flags.includes('stale') && !isOffline(d), '沒更新', (d) => d.reportedAt,
+    renderStaleList('#idleList', (d) => d.flags.includes('stale') && !isOffline(d), '沒回報', (d) => d.reportedAt,
       (d) => (d.reportedAt ? `電量是${ago(d.reportedAt)}的` : '沒有電量紀錄'), '有連線的平板，電量都有更新 👍');
   }
 
@@ -291,8 +291,8 @@
 
   function advice(d) {
     if (isOffline(d)) return `這台超過 ${staleDays()} 天沒跟 Jamf 聯絡，電量是舊資料。請找到平板，接上充電線開機並連上 Wi-Fi，回報後就會更新。`;
-    if (d.flags.includes('stale')) return `這台最近還有跟 Jamf 聯絡，但超過 ${staleDays()} 天沒更新電量。請解鎖喚醒平板、保持連網；若仍然沒更新，到 Jamf 檢查這台。`;
-    if (isSoft(d) && !d.flags.some((f) => PROBLEM.includes(f))) return `這台已經 ${softDaysOf(d)} 天沒回報電量，畫面上的電量是舊的。週末或連假放在車上沒充電、沒連網很常見，先不用緊張；若上課前還是沒更新，請喚醒平板並連上 Wi-Fi。超過 ${staleDays()} 天才會標成「失聯」。`;
+    if (d.flags.includes('stale')) return `這台最近還有跟 Jamf 聯絡，但超過 ${staleDays()} 天沒回報電量。請解鎖喚醒平板、保持連網；若仍然沒回報，到 Jamf 檢查這台。`;
+    if (isSoft(d) && !d.flags.some((f) => PROBLEM.includes(f))) return `這台已經 ${softDaysOf(d)} 天沒回報電量，畫面上的電量是舊的。週末或連假放在車上沒充電、沒連網很常見，先不用緊張；若上課前還是沒回報，請喚醒平板並連上 Wi-Fi。超過 ${staleDays()} 天才會標成「失聯」。`;
     if (d.flags.includes('night')) return '這台半夜回報時電量未達門檻。若當時放在充電車上，請檢查充電線、接頭及插座，也可以換一條線試試看。';
     if (d.flags.includes('persist')) return `連續兩次回報都低於 ${data.thresholds.low}% 而且沒有明顯回升。若已放回充電車，請檢查充電線是否插好、線材是否損壞。`;
     if (d.flags.includes('critical')) return '電量非常低，下一堂課可能撐不住。如果它現在在充電車上，請確認充電線有插好（螢幕應該會出現充電閃電符號）。';
@@ -386,8 +386,8 @@
       .sort((a, b) => cartIndex(a.cartLabel) - cartIndex(b.cartLabel) || (a.slot ?? 999) - (b.slot ?? 999));
     const legend = `<div class="ps-legend">
       <span><i class="ps-ok"></i>${th.low}% 以上</span><span><i class="ps-low"></i>${th.critical}–${th.low - 1}%</span>
-      <span><i class="ps-crit"></i>低於 ${th.critical}%</span><span><i class="ps-stale"></i>${staleDays()} 天以上沒更新電量</span>
-      <span class="ps-key">粗框＋□＝要檢查　危＝低於 ${th.critical}%　低＝低於 ${th.low}%　夜＝半夜沒充飽　續＝連續低電量　久＝電量很久沒更新</span></div>`;
+      <span><i class="ps-crit"></i>低於 ${th.critical}%</span><span><i class="ps-stale"></i>${staleDays()} 天以上沒回報電量</span>
+      <span class="ps-key">粗框＋□＝要檢查　危＝低於 ${th.critical}%　低＝低於 ${th.low}%　夜＝半夜沒充飽　續＝連續低電量　久＝電量很久沒回報</span></div>`;
     const rows = todo.map((d) => `<tr>
       <td class="ps-where">${esc(d.cartLabel)}<b>${slotNo(d)} 號</b></td>
       <td class="ps-num">${d.battery ?? '?'}%</td>
@@ -416,7 +416,7 @@
       ${legend}
       <h2>一、今天要去檢查的平板（${todo.length} 台）</h2>
       ${todo.length ? `<table class="ps-table"><thead><tr><th>車／號碼</th><th>電量</th><th>問題</th><th>裝置名稱／回報時間</th><th>現場檢查結果</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="ps-empty">目前沒有需要檢查的平板 🎉</p>'}
-      ${staleCount ? `<p class="ps-note">另有 ${staleCount} 台學生機 ${staleDays()} 天以上沒更新電量（失聯 ${offlineCount} 台、有連線 ${staleCount - offlineCount} 台），格子圖中以「久」與虛線框標示，可以順便確認。</p>` : ''}
+      ${staleCount ? `<p class="ps-note">另有 ${staleCount} 台學生機 ${staleDays()} 天以上沒回報電量（失聯 ${offlineCount} 台、有連線 ${staleCount - offlineCount} 台），格子圖中以「久」與虛線框標示，可以順便確認。</p>` : ''}
       <h2 class="ps-break">二、各充電車格子圖（號碼＝平板編號）</h2>
       ${legend}
       <div class="ps-carts">${carts}</div>
