@@ -35,12 +35,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def load_config(path=None):
     """讀 config.json（學校名稱、分車、門檻），並設定下面會用到的全域值。"""
-    global CFG, TPE, LOW, CRITICAL, NIGHT_FULL, STALE_HOURS, HISTORY_DAYS, NIGHT_START, NIGHT_END, CARTS, OTHER
+    global CFG, TPE, LOW, CRITICAL, NIGHT_FULL, STALE_HOURS, SOFT_STALE_HOURS, HISTORY_DAYS, NIGHT_START, NIGHT_END, CARTS, OTHER
     CFG = json.load(open(path or os.path.join(ROOT, "config.json"), encoding="utf-8"))
     th = CFG.get("thresholds", {})
     LOW = th.get("low", 50)                  # 低於這個百分比 → 需要追蹤
     CRITICAL = th.get("critical", 20)        # 低於這個百分比 → 危險
     NIGHT_FULL = th.get("nightFull", 80)     # 半夜還在充電車裡，電量應該要超過這個值
+    SOFT_STALE_HOURS = th.get("softStaleHours", 72)   # 超過這麼久沒回報電量 → 畫面淡色提醒（還沒到失聯）
     STALE_HOURS = th.get("staleHours", 120)   # 超過這麼久沒回報（5 天，撐得過週末與連假）→ 失聯
     HISTORY_DAYS = CFG.get("historyDays", 14)
     TPE = dt.timezone(dt.timedelta(hours=CFG.get("utcOffsetHours", 8)))  # 學校所在時區
@@ -379,7 +380,7 @@ def main():
     data = {
         "generatedAt": iso(now),
         "school": CFG.get("school", {}),
-        "thresholds": {"low": LOW, "critical": CRITICAL, "nightFull": NIGHT_FULL, "staleHours": STALE_HOURS,
+        "thresholds": {"low": LOW, "critical": CRITICAL, "nightFull": NIGHT_FULL, "staleHours": STALE_HOURS, "softStaleHours": SOFT_STALE_HOURS,
                        "nightStart": "%02d:%02d" % NIGHT_START, "nightEnd": "%02d:%02d" % NIGHT_END},
         "carts": [label for _, label, _ in CARTS] + [OTHER],
         # 詳情窗「到 Jamf 排查」按鈕用：只放主機網址（登入仍需網管自己輸入帳密），不放任何帳密

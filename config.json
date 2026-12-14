@@ -9,6 +9,7 @@
     "low": 50,
     "critical": 20,
     "nightFull": 80,
+    "softStaleHours": 72,
     "staleHours": 120
   },
   "night": {

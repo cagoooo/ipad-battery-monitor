@@ -228,6 +228,14 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 .pixel-cart .slot.status-old.age-long { background: #ffd6d0; border-color: #a82018; outline: 3px solid #b3261e; }
 .pixel-cart .age-month .slot-status, .pixel-cart .slot.stale.age-month .slot-state { background: #9a4d00; }
 .pixel-cart .age-long .slot-status, .pixel-cart .slot.stale.age-long .slot-state { background: #b3261e; }
+/* 淡色提醒（3–5 天沒回報）：保留原本的電量顏色，只加淺色虛線外框與小標，不用灰底斜紋，避免整車看起來像出事 */
+.pixel-cart .slot.soft { border-style: dashed; }
+.pixel-cart .slot.soft.status-normal { outline: 2px dotted #8a9a93; outline-offset: 1px; }
+.pixel-cart .slot.soft.status-normal .slot-status { background: #e4e9e4; color: #4d5f58; border-top: 1px solid #8a9a93; }
+.pixel-cart .slot.soft .slot-state { background: #dfe6e1; color: #4d5f58; }
+.sum-soft { color: #5b6b65; }
+.tag-soft { opacity: .85; }
+.c-soft { background: #f6f8f2; border: 2px dotted #8a9a93; }
 .sum-overdue { padding: 0 8px; border-radius: 999px; background: #b3261e; color: #fff; }
 .c-month { background: #b85c00; }
 .c-long { background: #b3261e; }
