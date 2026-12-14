@@ -41,7 +41,7 @@ def load_config(path=None):
     LOW = th.get("low", 50)                  # 低於這個百分比 → 需要追蹤
     CRITICAL = th.get("critical", 20)        # 低於這個百分比 → 危險
     NIGHT_FULL = th.get("nightFull", 80)     # 半夜還在充電車裡，電量應該要超過這個值
-    STALE_HOURS = th.get("staleHours", 72)   # 超過這麼久沒回報 → 失聯
+    STALE_HOURS = th.get("staleHours", 120)   # 超過這麼久沒回報（5 天，撐得過週末與連假）→ 失聯
     HISTORY_DAYS = CFG.get("historyDays", 14)
     TPE = dt.timezone(dt.timedelta(hours=CFG.get("utcOffsetHours", 8)))  # 學校所在時區
     hm = lambda s: tuple(int(x) for x in s.split(":"))
