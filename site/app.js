@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.11.1'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.11.2'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -134,11 +134,13 @@
     $('#statusText').textContent = `資料更新於 ${when(data.generatedAt)}（${ago(data.generatedAt)}）${data.inventoryCommandAt ? `・${ago(data.inventoryCommandAt)}已請平板回報` : ''}${age >= STALE_DATA_MIN ? '・自動更新可能延遲' : ''}`;
   }
 
+  // 待檢查清單照充電車（年段）順序排，同一車內依格號由小到大，方便一台一台依序處理；已檢查的沉到最後
+  const cartRank = (d) => { const i = (data.carts || []).indexOf(d.cartLabel); return i < 0 ? 999 : i; };
   function todoItems() {
     return data.devices
       .filter((d) => (d.kind === 'student' || (pref.showTeacher && d.kind === 'teacher')))
       .filter((d) => !d.flags.includes('stale') && d.flags.some((f) => PROBLEM.includes(f)))
-      .sort((a, b) => (isDone(a) - isDone(b)) || ((b.flags.includes('critical') || b.flags.includes('persist')) - (a.flags.includes('critical') || a.flags.includes('persist'))) || (a.battery - b.battery));
+      .sort((a, b) => (isDone(a) - isDone(b)) || (cartRank(a) - cartRank(b)) || ((a.slot ?? 999) - (b.slot ?? 999)) || a.name.localeCompare(b.name));
   }
 
   function renderTiles() {
